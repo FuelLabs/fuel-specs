@@ -83,6 +83,6 @@ Transaction is invalid if:
 |---------------|----------|------------------------------------------|
 | `outputIndex` | `uint64` | Zero-based index of the fee asset Change output. |
 
-When bit 6 of `policyTypes` is set, encode one word for `outputIndex` in ascending policy-bit order. A transaction is invalid if the index is outside its outputs or the selected output is not an [OutputChange](./output.md#outputchange). Its `asset_id` is the transaction's `feeAssetId`. When the bit is clear, omit the word and use `BASE_ASSET_ID` as `feeAssetId`.
+When bit 6 of `policyTypes` is set, encode one word for `outputIndex` in ascending policy-bit order. A transaction is invalid if the index is outside its outputs or the selected output is not an [`OutputChange`](./output.md#outputchange). Its `asset_id` is the transaction's `feeAssetId`. When the bit is clear, omit the word and use `BASE_ASSET_ID` as `feeAssetId`.
 
 A Script can select any asset that satisfies the existing input and Change output rules. Create, Upgrade, Upload and Blob retain their base-asset restrictions. Selecting a base-asset Change output denominates the fee in the base asset.

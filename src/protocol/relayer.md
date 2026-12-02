@@ -53,7 +53,7 @@ The `serialized_transaction` can be any [transaction variant](../tx-format/trans
 is only ever created by the block producer. `Mint` transactions will be rejected by the Fuel blockchain if they are relayed
 from the L1.
 
-Relayed transactions execute at gas price zero and use the base fee asset. If an otherwise valid relayed transaction selects a non-base fee asset, skip it before execution and emit `ForcedTransactionFailed` with reason `InvalidTransactionType` (“Transaction type is not accepted”).
+Relayed transactions execute at gas price zero and pay any tip in the base asset. Exclude a relayed transaction that selects a non-base fee asset. For an otherwise valid transaction, Fuel Core reports `ForcedTransactionFailed` with reason `InvalidTransactionType` (“Transaction type is not accepted”).
 
 ### Ordering
 

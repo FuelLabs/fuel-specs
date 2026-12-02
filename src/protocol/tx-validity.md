@@ -80,7 +80,7 @@ If this check passes, the UTXO ID `(txId, outputIndex)` fields of each contract 
 
 ### Sufficient Balance
 
-Resolve `feeAssetId` from the [FeeAsset policy](../tx-format/policy.md#feeasset). For ordinary transactions, `gasPrice` is the price in the block's Mint for that asset. [Relayed transactions](./relayer.md#transactions) execute at gas price zero. In the formulas below, `tip(tx)` is the Tip policy value, or zero when absent.
+Resolve `feeAssetId` from the [`FeeAsset` policy](../tx-format/policy.md#feeasset). For ordinary transactions, `gasPrice` is the price in the block's Mint for that asset. [Relayed transactions](./relayer.md#transactions) execute at gas price zero. In the formulas below, `tip(tx)` is the Tip policy value, or zero when absent.
 
 For each asset ID `assetId` in the input and output set:
 
@@ -362,9 +362,13 @@ Given transaction `tx`, state `state`, and contract set `contracts`, the followi
 
 ### Correct Change
 
-For each Change output, start with the remaining free balance of its asset after successful execution. On revert, start with that asset's initial non-retryable balance after deducting fixed Coin outputs and reserving MaxFee. A missing balance contributes zero. A message containing data remains retryable on revert and contributes zero to base-asset change, regardless of the fee asset.
+For a Change output of asset `assetId`, set its amount as follows.
 
-Add the unused fee reservation to the Change output for `feeAssetId`, if present. All amounts must fit in `uint64`.
+1. On success, use the unspent free balance of `assetId` after execution.
+1. On revert, use `sum_inputs(tx, assetId) - unavailable_balance(tx, assetId)`. A message containing data remains available for retry and contributes zero on revert.
+1. In either case, if `assetId == feeAssetId`, add `tx.policies.max_fee - cost(tx, gasPrice)`.
+
+The resulting amount must fit in `uint64`.
 
 ### State Changes
 
@@ -372,8 +376,8 @@ Transaction processing is completed by removing spent UTXOs from the state and a
 
 ### Coinbase Transaction
 
-Each non-genesis block ends with a contiguous sequence of [Mint transactions](../tx-format/transaction.md#transactionmint). The final Mint is for `BASE_ASSET_ID` and is required even in an otherwise empty block. The preceding Mints are for distinct non-base assets, in ascending lexicographic order of their asset IDs. Every Mint names the same coinbase contract and carries its own block height and transaction index in `txPointer`. A decoder reconstructing this field must use the index of each Mint.
+All [Mint transactions](../tx-format/transaction.md#transactionmint) in a non-genesis block form one contiguous sequence at its end. The final Mint is for `BASE_ASSET_ID` and is required even in an otherwise empty block. The preceding Mints are for distinct non-base assets, in ascending lexicographic order of their asset IDs. Every Mint names the same coinbase contract and carries its own block height and transaction index in `txPointer`.
 
-Each fee asset used in the block must have a Mint, including when its transactions pay zero. Its `gasPrice` sets the inclusion price for that asset. Its `mintAmount` must equal the sum of fees charged in that asset, including tips on successful and reverted transactions. Credit this amount to the coinbase contract's balance of that asset. When the coinbase contract ID is zero, each `mintAmount` must be zero.
+Each fee asset used in the block must have a Mint, including when its transactions pay zero. Its `gasPrice` sets the inclusion price for that asset. When the coinbase contract ID is zero, each `mintAmount` must be zero. Otherwise, `mintAmount` must equal the sum of fees charged in that asset, including tips on successful and reverted transactions. Credit this amount directly to the coinbase contract's balance of that asset. This avoids accumulating small coin outputs and requires no call to the recipient's code.
 
 A producer can include a zero-amount Mint to announce a price for an unused asset. Validators use the prices recorded in the block. Choosing prices, sourcing exchange rates and quoting wallets are producer and node policy.
