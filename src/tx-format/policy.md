@@ -9,18 +9,19 @@ enum PolicyType : uint32 {
     MaxFee = 8,
     Expiration = 16,
     Owner = 32,
+    FeeAsset = 64,
 }
 ```
 
 | name   | type                                                                              | description  |
 |--------|-----------------------------------------------------------------------------------|--------------|
-| `data` | One of [`Tip`](#tip), [`WitnessLimit`](#witnesslimit), [`Maturity`](#maturity), [`Expiration`](#expiration) or [`Owner`](#owner) | Policy data. |
+| `data` | One of [`Tip`](#tip), [`WitnessLimit`](#witnesslimit), [`Maturity`](#maturity), [`MaxFee`](#maxfee), [`Expiration`](#expiration), [`Owner`](#owner) or [`FeeAsset`](#feeasset) | Policy data. |
 
 ## `Tip`
 
 | name       | type     | description                                                                                   |
 |------------|----------|-----------------------------------------------------------------------------------------------|
-| `tip` | `uint64` | Additional, optional fee in `BASE_ASSET` to incentivize block producer to include transaction |
+| `tip` | `uint64` | Additional, optional fee in the smallest units of the fee asset to incentivize block producer to include transaction |
 
 ## `WitnessLimit`
 
@@ -58,12 +59,12 @@ Transaction is invalid if:
 
 | name      | type     | description                                                                                                                                                           |
 |-----------|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `max_fee` | `uint64` | Required policy to specify the maximum fee payable by this transaction using `BASE_ASSET`. This is used to check transactions before the actual `gas_price` is known. |
+| `max_fee` | `uint64` | Required policy to specify the maximum fee payable by this transaction in the smallest units of the fee asset. This is used to check transactions before the actual `gas_price` is known. |
 
 Transaction is invalid if:
 
-- `max_fee > sum_inputs(tx, BASE_ASSET_ID) - sum_outputs(tx, BASE_ASSET_ID)`
-- `max_fee < max_fee(tx, BASE_ASSET_ID, gas_price)`
+- `max_fee > sum_inputs(tx, feeAssetId) - sum_outputs(tx, feeAssetId)`
+- `max_fee < maxFee(tx, feeAssetId, gasPrice)`
 
 ## `Owner`
 
@@ -75,3 +76,13 @@ Transaction is invalid if:
 
 - `owner >= inputs.len()`
 - `inputs[owner] != InputType::Message && inputs[owner] != InputType::Coin` (must point to an input type that supports ownership)
+
+## `FeeAsset`
+
+| name          | type     | description                              |
+|---------------|----------|------------------------------------------|
+| `outputIndex` | `uint64` | Zero-based index of the fee asset Change output. |
+
+When bit 6 of `policyTypes` is set, encode one word for `outputIndex` in ascending policy-bit order. A transaction is invalid if the index is outside its outputs or the selected output is not an [OutputChange](./output.md#outputchange). Its `asset_id` is the transaction's `feeAssetId`. When the bit is clear, omit the word and use `BASE_ASSET_ID` as `feeAssetId`.
+
+A Script can select any asset that satisfies the existing input and Change output rules. Create, Upgrade, Upload and Blob retain their base-asset restrictions. Selecting a base-asset Change output denominates the fee in the base asset.

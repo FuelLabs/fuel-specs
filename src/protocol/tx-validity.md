@@ -80,6 +80,8 @@ If this check passes, the UTXO ID `(txId, outputIndex)` fields of each contract 
 
 ### Sufficient Balance
 
+Resolve `feeAssetId` from the [FeeAsset policy](../tx-format/policy.md#feeasset). For ordinary transactions, `gasPrice` is the price in the block's Mint for that asset. [Relayed transactions](./relayer.md#transactions) execute at gas price zero. In the formulas below, `tip(tx)` is the Tip policy value, or zero when absent.
+
 For each asset ID `assetId` in the input and output set:
 
 ```py
@@ -95,7 +97,7 @@ def sum_data_messages(tx, assetId) -> int:
     Returns the total balance available from messages containing data
     """
     total: int = 0
-    if assetId == 0:
+    if assetId == BASE_ASSET_ID:
         for input in tx.inputs:
             if input.type == InputType.Message and input.dataLength > 0:
                 total += input.amount
@@ -107,7 +109,7 @@ def sum_inputs(tx, assetId) -> int:
     for input in tx.inputs:
         if input.type == InputType.Coin and input.assetId == assetId:
             total += input.amount
-        elif input.type == InputType.Message and assetId == 0 and input.dataLength == 0:
+        elif input.type == InputType.Message and assetId == BASE_ASSET_ID and input.dataLength == 0:
             total += input.amount
     return total
 
@@ -236,9 +238,8 @@ def maxFee(tx, assetId, gasPrice) -> int:
     Computes the maximum potential amount of fees that may need to be charged to process a transaction.
     """
     maxGas = max_gas(tx)
-    feeBalance = gas_to_fee(maxGas, gasPrice)
-    # Only base asset can be used to pay for gas
-    if assetId == 0:
+    feeBalance = gas_to_fee(maxGas, gasPrice) + tip(tx)
+    if assetId == feeAssetId:
         return feeBalance
     else:
         return 0
@@ -256,15 +257,12 @@ def unavailable_balance(tx, assetId) -> int:
     sentBalance = sum_outputs(tx, assetId)
     # Total fee balance
     feeBalance = tx.policies.max_fee
-    # Only base asset can be used to pay for gas
-    if assetId == 0:
+    if assetId == feeAssetId:
         return sentBalance + feeBalance
     return sentBalance
 
 
-# The sum_data_messages total is not included in the unavailable_balance since it is spendable as long as there 
-# is enough base asset amount to cover gas costs without using data messages. Messages containing data can't
-# cover gas costs since they are retryable.
+# Reserve fixed Coin outputs and MaxFee from non-retryable inputs.
 return available_balance(tx, assetId) >= (unavailable_balance(tx, assetId) + sum_data_messages(tx, assetId))
 ```
 
@@ -303,7 +301,7 @@ If `tx.scriptLength > 0`, the script must be executed. For each asset ID `assetI
 
 ```py
 freeBalance[assetId] = available_balance(tx, assetId) - unavailable_balance(tx, assetId)
-messageBalance = sum_data_messages(tx, 0)
+messageBalance = sum_data_messages(tx, BASE_ASSET_ID)
 ```
 
 Once the free balances are computed, the [script is executed](../fuel-vm/index.md#script-execution). After execution, the following is extracted:
@@ -323,7 +321,7 @@ The cost of a transaction can be described by:
 
 ```py
 def cost(tx, gasPrice) -> int:
-    return gas_to_fee(min_gas(tx) + tx.gasLimit - unspentGas, gasPrice)
+    return gas_to_fee(min_gas(tx) + tx.gasLimit - unspentGas, gasPrice) + tip(tx)
 ```
 
 where:
@@ -333,7 +331,7 @@ where:
   - Processing inputs, including predicates
   - Processing outputs
   - VM initialization
-- `unspentGas` is the amount gas left over after intrinsic fees and execution of the transaction, extracted from the `$ggas` register. Converting unspent gas to a fee describes how much "change" is left over from the user's payment; the block producer collects this unspent gas as reward.
+- `unspentGas` is the amount gas left over after intrinsic fees and execution of the transaction, extracted from the `$ggas` register.
 - `gas_to_fee` is a function that converts gas to a concrete fee based on a given gas price.
 
 Fees incurred by transaction processing outside the context of execution are collectively referred to as intrinsic fees. Intrinsic fees include the cost of storing the transaction, calculated on a per-byte basis, the cost of processing inputs and outputs, including predicates and signature verification, and initialization of the VM prior to any predicate or script execution. Because intrinsic fees are independent of execution, they can be determined _a priori_ and represent the bare minimum cost of the transaction.
@@ -343,18 +341,18 @@ A naturally occurring result of a variable gas limit is the concept of minimum a
 ```py
 min_gas = min_gas(tx)
 max_gas = min_gas + (tx.witnessBytesLimit - tx.witnessBytes) * GAS_PER_BYTE + tx.gasLimit
-min_fee = gas_to_fee(min_gas, gasPrice)
-max_fee = gas_to_fee(max_gas, gasPrice)
+min_fee = gas_to_fee(min_gas, gasPrice) + tip(tx)
+max_fee = gas_to_fee(max_gas, gasPrice) + tip(tx)
 ```
 
-The cost of the transaction `cost(tx)` must lie within the range defined by [`min_fee`, `max_fee`]. `min_gas` is defined as the sum of all intrinsic costs of the transaction known prior to execution. The definition of `max_gas` illustrates that the delta between minimum gas and maximum gas is the sum of:
+The cost of the transaction `cost(tx, gasPrice)` must lie within the range defined by [`min_fee`, `max_fee`]. `min_gas` is defined as the sum of all intrinsic costs of the transaction known prior to execution. The definition of `max_gas` illustrates that the delta between minimum gas and maximum gas is the sum of:
 
 - The remaining allocation of witness bytes, converted to gas
 - The user-defined `tx.gasLimit`
 
 Note that `gasLimit` applies to transactions of type `Script`. `gasLimit` is not applicable for transactions of type `Create` and is defined to equal `0` in the above formula.
 
-A transaction cost `cost(tx)`, in gas, greater than `max_gas` is invalid and must be rejected; this signifies that the user must provide a higher gas limit for the given transaction. `min_fee` is the minimum reward the producer is guaranteed to collect, and `max_fee` is the maximum reward the producer is potentially eligible to collect. In practice, the user is always charged intrinsic fees; thus, `unspentGas` is the remainder of `max_gas` after intrinsic fees and the variable cost of execution. Calculating a conversion from `unspentGas` to an unspent fee describes the reward the producer will collect in addition to `min_fee`.
+The fee charged on success or revert is `cost(tx, gasPrice)` in the fee asset. The unused reservation is `tx.policies.max_fee - cost(tx, gasPrice)`.
 
 ## VM Postcondition Validity Rules
 
@@ -364,14 +362,9 @@ Given transaction `tx`, state `state`, and contract set `contracts`, the followi
 
 ### Correct Change
 
-If change outputs are present, they must have:
+For each Change output, start with the remaining free balance of its asset after successful execution. On revert, start with that asset's initial non-retryable balance after deducting fixed Coin outputs and reserving MaxFee. A missing balance contributes zero. A message containing data remains retryable on revert and contributes zero to base-asset change, regardless of the fee asset.
 
-- if the transaction does not revert;
-  - if the asset ID is `0`; an `amount` of `unspentBalance + floor((unspentGas * gasPrice) / GAS_PRICE_FACTOR)`
-  - otherwise; an `amount` of the unspent free balance for that asset ID after VM execution is complete
-- if the transaction reverts;
-  - if the asset ID is `0`; an `amount` of the initial free balance plus `(unspentGas * gasPrice) - messageBalance`
-  - otherwise; an `amount` of the initial free balance for that asset ID.
+Add the unused fee reservation to the Change output for `feeAssetId`, if present. All amounts must fit in `uint64`.
 
 ### State Changes
 
@@ -379,16 +372,8 @@ Transaction processing is completed by removing spent UTXOs from the state and a
 
 ### Coinbase Transaction
 
-The coinbase transaction is a mechanism for block creators to collect transaction fees.
+Each non-genesis block ends with a contiguous sequence of [Mint transactions](../tx-format/transaction.md#transactionmint). The final Mint is for `BASE_ASSET_ID` and is required even in an otherwise empty block. The preceding Mints are for distinct non-base assets, in ascending lexicographic order of their asset IDs. Every Mint names the same coinbase contract and carries its own block height and transaction index in `txPointer`. A decoder reconstructing this field must use the index of each Mint.
 
-In order for a coinbase transaction to be valid:
+Each fee asset used in the block must have a Mint, including when its transactions pay zero. Its `gasPrice` sets the inclusion price for that asset. Its `mintAmount` must equal the sum of fees charged in that asset, including tips on successful and reverted transactions. Credit this amount to the coinbase contract's balance of that asset. When the coinbase contract ID is zero, each `mintAmount` must be zero.
 
-1. It must be a [Mint](../tx-format/transaction.md#TransactionMint) transaction.
-1. The coinbase transaction must be the last transaction within a block, even if there are no other transactions in the block and the fee is zero.
-1. The `mintAmount` doesn't exceed the total amount of fees processed from all other transactions within the same block.
-1. The `mintAssetId` matches the `assetId` that fees are paid in (`assetId == 0`).
-
-The minted amount of the coinbase transaction intrinsically increases the balance corresponding to the `inputContract`.
-This means the balance of `mintAssetId` is directly increased by `mintAmount` on the input contract,
-without requiring any VM execution. Compared to coin outputs, intrinsically increasing a contract balance to collect
-coinbase amounts prevents the accumulation of dust during low-usage periods.
+A producer can include a zero-amount Mint to announce a price for an unused asset. Validators use the prices recorded in the block. Choosing prices, sourcing exchange rates and quoting wallets are producer and node policy.

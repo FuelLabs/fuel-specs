@@ -147,13 +147,15 @@ This means that the transaction ID must also include the correct `txPointer` val
 | `inputContract`  | [`InputContract`](./input.md)   | The contract UTXO that assets are minted to.                               |
 | `outputContract` | [`OutputContract`](./output.md) | The contract UTXO that assets are being minted to.                         |
 | `mintAmount`     | `uint64`                        | The amount of funds minted.                                                |
-| `mintAssetId`    | `byte[32]`                      | The asset IDs corresponding to the minted amount.                          |
-| `gasPrice`       | `uint64`                        | The gas price to be used in calculating all fees for transactions on block |
+| `mintAssetId`    | `byte[32]`                      | The asset ID of the fees collected.                          |
+| `gasPrice`       | `uint64`                        | The gas price for transactions paying in `mintAssetId` in this block. |
 
 Transaction is invalid if:
 
 - `txPointer` is zero or doesn't match the block.
 - `outputContract.inputIndex` is not zero
+
+See the [block rules for Mint transactions](../protocol/tx-validity.md#coinbase-transaction) for their placement, amounts and gas prices.
 
 ## `TransactionUpgrade`
 

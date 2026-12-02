@@ -2788,7 +2788,7 @@ Read metadata from memory. A convenience instruction to avoid manually extractin
 | `GM_GET_CHAIN_ID`            | `0x00004` | Get the value of `CHAIN_ID`      |
 | `GM_TX_START`                | `0x00005` | Transaction start memory address |
 | `GM_BASE_ASSET_ID`           | `0x00006` | Base asset ID                    |
-| `GM_GET_GAS_PRICE`           | `0x00007` | Get the gas price of the block.  |
+| `GM_GET_GAS_PRICE`           | `0x00007` | Gas price for this transaction.  |
 | `GM_GET_OWNER`               | `0x00008` | Get the owner of the transaction |
 
 If `imm == GM_IS_CALLER_EXTERNAL`:
@@ -2822,7 +2822,7 @@ Panic if:
 
 - in a predicate context
 
-Set `$rA` to the gas price of the block.
+Set `$rA` to the gas price used to execute the transaction, denominated in its fee asset.
 
 if `imm == GM_GET_OWNER`:
 
@@ -2925,6 +2925,7 @@ Get [fields from the transaction](../tx-format/transaction.md).
 | `GTF_POLICY_MAX_FEE`                      | `0x504` | `tx.policies[count_ones(0b1111 & tx.policyTypes) - 1].maxFee`     |
 | `GTF_POLICY_EXPIRATION`                   | `0x505` | `tx.policies[count_ones(0b11111 & tx.policyTypes) - 1].expiration`|
 | `GTF_POLICY_OWNER`                        | `0x506` | `tx.policies[count_ones(0b111111 & tx.policyTypes) - 1].owner`    |
+| `GTF_POLICY_FEE_ASSET`                    | `0x507` | `tx.policies[count_ones(0b1111111 & tx.policyTypes) - 1].outputIndex` |
 | `GTF_UPLOAD_ROOT`                         | `0x600` | Memory address of `tx.root`                                       |
 | `GTF_UPLOAD_WITNESS_INDEX`                | `0x601` | Set `$rA` to `tx.witnessIndex`                                    |
 | `GTF_UPLOAD_SUBSECTION_INDEX`             | `0x602` | Set `$rA` to `tx.subsectionIndex`                                 |
