@@ -352,8 +352,6 @@ The cost of the transaction `cost(tx, gasPrice)` must lie within the range defin
 
 Note that `gasLimit` applies to transactions of type `Script`. `gasLimit` is not applicable for transactions of type `Create` and is defined to equal `0` in the above formula.
 
-The fee charged on success or revert is `cost(tx, gasPrice)` in the fee asset. The unused reservation is `tx.policies.max_fee - cost(tx, gasPrice)`.
-
 ## VM Postcondition Validity Rules
 
 This section defines _VM postcondition validity rules_ for transactions: the requirements for a transaction to be valid after it has been executed.
@@ -378,6 +376,11 @@ Transaction processing is completed by removing spent UTXOs from the state and a
 
 All [Mint transactions](../tx-format/transaction.md#transactionmint) in a non-genesis block form one contiguous sequence at its end. The final Mint is for `BASE_ASSET_ID` and is required even in an otherwise empty block. The preceding Mints are for distinct non-base assets, in ascending lexicographic order of their asset IDs. Every Mint names the same coinbase contract and carries its own block height and transaction index in `txPointer`.
 
-Each fee asset used in the block must have a Mint, including when its transactions pay zero. Its `gasPrice` sets the inclusion price for that asset. When the coinbase contract ID is zero, each `mintAmount` must be zero. Otherwise, `mintAmount` must equal the sum of fees charged in that asset, including tips on successful and reverted transactions. Credit this amount directly to the coinbase contract's balance of that asset. This avoids accumulating small coin outputs and requires no call to the recipient's code.
+Each fee asset used in the block must have a Mint, including when its transactions pay zero. Its `gasPrice` sets the inclusion price for that asset. When the coinbase contract ID is zero, each `mintAmount` must be zero. Otherwise, `mintAmount` must equal the sum of fees charged in that asset, including tips on successful and reverted transactions.
 
 A producer can include a zero-amount Mint to announce a price for an unused asset. Validators use the prices recorded in the block. Choosing prices, sourcing exchange rates and quoting wallets are producer and node policy.
+
+The minted amount of each Mint transaction intrinsically increases the balance corresponding to the `inputContract`.
+This means the balance of `mintAssetId` is directly increased by `mintAmount` on the input contract,
+without requiring any VM execution. Compared to coin outputs, intrinsically increasing a contract balance to collect
+coinbase amounts prevents the accumulation of dust during low-usage periods.
