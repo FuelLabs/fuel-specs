@@ -148,7 +148,7 @@ This means that the transaction ID must also include the correct `txPointer` val
 | `outputContract` | [`OutputContract`](./output.md) | The contract UTXO that assets are being minted to.                         |
 | `mintAmount`     | `uint64`                        | The amount of funds minted.                                                |
 | `mintAssetId`    | `byte[32]`                      | The asset IDs corresponding to the minted amount.                          |
-| `gasPrice`       | `uint64`                        | The gas price to be used in calculating all fees for transactions on block |
+| `gasPrice`       | `uint64`                        | The [gas price](../protocol/tx-validity.md#coinbase-transaction) for transactions paying in `mintAssetId` in this block. |
 
 Transaction is invalid if:
 

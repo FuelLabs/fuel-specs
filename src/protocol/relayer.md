@@ -53,6 +53,8 @@ The `serialized_transaction` can be any [transaction variant](../tx-format/trans
 is only ever created by the block producer. `Mint` transactions will be rejected by the Fuel blockchain if they are relayed
 from the L1.
 
+Relayed transactions execute at gas price zero and pay any tip in the base asset. Exclude a relayed transaction that selects a non-base fee asset.
+
 ### Ordering
 
 It is important that the L1 events are ordered correctly when they are relayed to the Fuel blockchain. The events will
