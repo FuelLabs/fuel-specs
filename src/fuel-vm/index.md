@@ -83,7 +83,7 @@ To initialize the VM, the following is pushed on the stack sequentially:
 1. Base asset ID (`byte[32]`, word-aligned)
 1. [`MAX_INPUTS`](../tx-format/consensus_parameters.md) pairs of `(asset_id: byte[32], balance: uint64)`, of:
     1. For [predicate estimation and verification](#predicate-estimation-and-verification), zeroes.
-    1. For [script execution](#script-execution), the free balance for each asset ID seen in the transaction's inputs, ordered in ascending order. If there are fewer than `MAX_INPUTS` asset IDs, the pair has a value of zero.
+    1. For [script execution](#script-execution), the free balance for the base asset and each asset in the transaction's inputs, in ascending order of asset ID. The base asset has an entry even when no input carries it. Any remaining pairs are zero.
 1. Transaction length, in bytes (`uint64`, word-aligned).
 1. The [transaction, serialized](../tx-format/index.md).
 
