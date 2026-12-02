@@ -380,7 +380,7 @@ The following rules apply to every non-genesis block.
 
 1. All [Mint transactions](../tx-format/transaction.md#transactionmint) must form one contiguous sequence at the end of the block.
 1. The final Mint must be for `BASE_ASSET_ID`, even in an otherwise empty block.
-1. The preceding Mints must have distinct non-base `mintAssetId` values in ascending lexicographic order.
+1. The preceding Mints must have distinct non-base `mintAssetId` values.
 1. All Mints must name the same coinbase contract in `inputContract`.
 1. Each fee asset used in the block must have a Mint, including when its transactions pay zero. Its `gasPrice` sets the inclusion price for that asset.
 1. If the coinbase contract ID is zero, each `mintAmount` must be zero. Otherwise, each `mintAmount` must equal the sum of fees charged in its asset, including tips on successful and reverted transactions.
