@@ -374,9 +374,16 @@ Transaction processing is completed by removing spent UTXOs from the state and a
 
 ### Coinbase Transaction
 
-All [Mint transactions](../tx-format/transaction.md#transactionmint) in a non-genesis block form one contiguous sequence at its end. The final Mint is for `BASE_ASSET_ID` and is required even in an otherwise empty block. The preceding Mints are for distinct non-base assets, in ascending lexicographic order of their asset IDs. Every Mint names the same coinbase contract and carries its own block height and transaction index in `txPointer`.
+The block producer uses coinbase transactions to credit fees to its designated fee recipient, the coinbase contract.
 
-Each fee asset used in the block must have a Mint, including when its transactions pay zero. Its `gasPrice` sets the inclusion price for that asset. When the coinbase contract ID is zero, each `mintAmount` must be zero. Otherwise, `mintAmount` must equal the sum of fees charged in that asset, including tips on successful and reverted transactions.
+The following rules apply to every non-genesis block.
+
+1. All [Mint transactions](../tx-format/transaction.md#transactionmint) must form one contiguous sequence at the end of the block.
+1. The final Mint must be for `BASE_ASSET_ID`, even in an otherwise empty block.
+1. The preceding Mints must have distinct non-base `mintAssetId` values in ascending lexicographic order.
+1. All Mints must name the same coinbase contract in `inputContract`.
+1. Each fee asset used in the block must have a Mint, including when its transactions pay zero. Its `gasPrice` sets the inclusion price for that asset.
+1. If the coinbase contract ID is zero, each `mintAmount` must be zero. Otherwise, each `mintAmount` must equal the sum of fees charged in its asset, including tips on successful and reverted transactions.
 
 A producer can include a zero-amount Mint to announce a price for an unused asset. Validators use the prices recorded in the block. Choosing prices, sourcing exchange rates and quoting wallets are producer and node policy.
 
