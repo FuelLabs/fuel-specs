@@ -275,7 +275,7 @@ This means that the transaction ID must also include the correct <code>txPointer
 <tr><td><code>outputContract</code></td><td><a href="./output.html"><code>OutputContract</code></a></td><td>The contract UTXO that assets are being minted to.</td></tr>
 <tr><td><code>mintAmount</code></td><td><code>uint64</code></td><td>The amount of funds minted.</td></tr>
 <tr><td><code>mintAssetId</code></td><td><code>byte[32]</code></td><td>The asset IDs corresponding to the minted amount.</td></tr>
-<tr><td><code>gasPrice</code></td><td><code>uint64</code></td><td>The gas price to be used in calculating all fees for transactions on block</td></tr>
+<tr><td><code>gasPrice</code></td><td><code>uint64</code></td><td>The <a href="../protocol/tx-validity.html#coinbase-transaction">gas price</a> for transactions paying in <code>mintAssetId</code> in this block.</td></tr>
 </tbody></table>
 </div>
 <p>Transaction is invalid if:</p>

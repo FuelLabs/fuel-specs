@@ -212,7 +212,7 @@
 <li><a href="../tx-format/consensus_parameters.html"><code>MAX_INPUTS</code></a> pairs of <code>(asset_id: byte[32], balance: uint64)</code>, of:
 <ol>
 <li>For <a href="#predicate-estimation-and-verification">predicate estimation and verification</a>, zeroes.</li>
-<li>For <a href="#script-execution">script execution</a>, the free balance for each asset ID seen in the transaction's inputs, ordered in ascending order. If there are fewer than <code>MAX_INPUTS</code> asset IDs, the pair has a value of zero.</li>
+<li>For <a href="#script-execution">script execution</a>, the free balance for each asset ID in the transaction's inputs and for <a href="../tx-format/policy.html#feeasset"><code>feeAssetId</code></a>, in ascending order of asset ID. Any remaining pairs are zero.</li>
 </ol>
 </li>
 <li>Transaction length, in bytes (<code>uint64</code>, word-aligned).</li>

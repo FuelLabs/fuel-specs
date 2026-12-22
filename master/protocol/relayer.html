@@ -179,6 +179,7 @@ block producer is censoring transactions.</p>
 <p>The <code>serialized_transaction</code> can be any <a href="../tx-format/transaction.html">transaction variant</a> except the <code>Mint</code> transaction, which
 is only ever created by the block producer. <code>Mint</code> transactions will be rejected by the Fuel blockchain if they are relayed
 from the L1.</p>
+<p>Relayed transactions execute at gas price zero and pay any tip in the base asset. Exclude a relayed transaction that selects a non-base fee asset.</p>
 <h3 id="ordering"><a class="header" href="#ordering">Ordering</a></h3>
 <p>It is important that the L1 events are ordered correctly when they are relayed to the Fuel blockchain. The events will
 be ordered by the L1 block height and then by the index of the event within the block.</p>
