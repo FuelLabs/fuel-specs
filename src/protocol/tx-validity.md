@@ -266,6 +266,8 @@ def unavailable_balance(tx, assetId) -> int:
 return available_balance(tx, assetId) >= (unavailable_balance(tx, assetId) + sum_data_messages(tx, assetId))
 ```
 
+A Script has a free balance for each asset ID in its inputs and for `feeAssetId`, even if no input carries it. A Script with free balances for more than [`MAX_INPUTS`](../tx-format/consensus_parameters.md) asset IDs is invalid.
+
 ### Valid Signatures
 
 ```py
